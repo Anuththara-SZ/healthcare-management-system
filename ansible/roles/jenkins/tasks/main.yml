@@ -1,0 +1,34 @@
+---
+- name: Install Java (required by Jenkins)
+  ansible.builtin.dnf:
+    name: java-17-amazon-corretto
+    state: present
+
+- name: Add the Jenkins repo
+  ansible.builtin.get_url:
+    url: https://pkg.jenkins.io/redhat-stable/jenkins.repo
+    dest: /etc/yum.repos.d/jenkins.repo
+
+- name: Import the Jenkins GPG key
+  ansible.builtin.rpm_key:
+    state: present
+    key: https://pkg.jenkins.io/redhat-stable/jenkins.io-2023.key
+
+- name: Install Jenkins
+  ansible.builtin.dnf:
+    name: jenkins
+    state: present
+  notify: restart jenkins
+
+- name: Ensure Jenkins is started and enabled
+  ansible.builtin.service:
+    name: jenkins
+    state: started
+    enabled: true
+
+- name: Open Jenkins port in the firewall
+  ansible.posix.firewalld:
+    port: 8080/tcp
+    permanent: true
+    state: enabled
+    immediate: true

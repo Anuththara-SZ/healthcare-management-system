@@ -1,0 +1,22 @@
+---
+- name: Configure all servers with common baseline and monitoring
+  hosts: all
+  become: true
+  roles:
+    - common
+    - node_exporter
+
+- name: Configure the Jenkins server
+  hosts: jenkins
+  become: true
+  roles:
+    - docker
+    - jenkins
+    - kubectl
+
+- name: Configure the Kubernetes cluster nodes
+  hosts: k8s_cluster
+  become: true
+  roles:
+    - docker
+    - kubectl

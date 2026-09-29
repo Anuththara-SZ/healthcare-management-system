@@ -1,0 +1,8 @@
+---
+- name: Install and configure Jenkins only
+  hosts: jenkins
+  become: true
+  roles:
+    - common
+    - docker
+    - jenkins

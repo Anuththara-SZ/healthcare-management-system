@@ -1,0 +1,8 @@
+---
+- name: Install Kubernetes tooling on the cluster nodes
+  hosts: k8s_cluster
+  become: true
+  roles:
+    - common
+    - docker
+    - kubectl

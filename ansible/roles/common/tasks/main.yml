@@ -1,0 +1,41 @@
+---
+- name: Update all packages
+  ansible.builtin.dnf:
+    name: "*"
+    state: latest
+    update_cache: true
+
+- name: Set timezone
+  ansible.builtin.timezone:
+    name: "{{ server_timezone | default('UTC') }}"
+
+- name: Install basic tools
+  ansible.builtin.dnf:
+    name:
+      - git
+      - vim
+      - curl
+      - wget
+      - unzip
+      - firewalld
+    state: present
+
+- name: Ensure firewalld is running
+  ansible.builtin.service:
+    name: firewalld
+    state: started
+    enabled: true
+
+- name: Create deploy user
+  ansible.builtin.user:
+    name: deploy
+    groups: wheel
+    shell: /bin/bash
+    create_home: true
+
+- name: Allow SSH through the firewall
+  ansible.posix.firewalld:
+    service: ssh
+    permanent: true
+    state: enabled
+    immediate: true

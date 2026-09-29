@@ -1,0 +1,2 @@
+-- Example migration (kept commented so it is safe to run on a fresh install):
+-- ALTER TABLE appointments ADD INDEX idx_appt_status (status);
