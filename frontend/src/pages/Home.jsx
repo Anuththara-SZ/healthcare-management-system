@@ -1,4 +1,12 @@
 import { Link } from 'react-router-dom';
+import ScrollRail from '../components/ScrollRail';
+
+const RAIL_SECTIONS = [
+  { id: 'hero', label: 'Home' },
+  { id: 'modules', label: 'Modules' },
+  { id: 'roles', label: 'Roles' },
+  { id: 'cta', label: 'Sign in' },
+];
 
 const MODULES = [
   ['📅','Appointments','Book, reschedule and manage visits with doctors and departments.'],
@@ -20,6 +28,7 @@ const ROLES = [
 export default function Home() {
   return (
     <div className="bg-white">
+      <ScrollRail sections={RAIL_SECTIONS} />
       <header className="sticky top-0 z-10 border-b border-brand-100 bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-2 text-lg font-bold text-brand-700">
@@ -29,7 +38,7 @@ export default function Home() {
         </div>
       </header>
 
-      <section className="bg-gradient-to-b from-brand-50 to-white px-6 py-20">
+      <section id="hero" className="bg-gradient-to-b from-brand-50 to-white px-6 py-20">
         <div className="mx-auto grid max-w-6xl items-center gap-10 sm:grid-cols-2">
           <div>
             <span className="rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">Cloud-Based Healthcare Management</span>
@@ -66,7 +75,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="bg-slate-50 px-6 py-16">
+      <section id="roles" className="bg-slate-50 px-6 py-16">
         <div className="mx-auto max-w-6xl">
           <h2 className="text-3xl font-bold text-slate-800">Built for six roles</h2>
           <p className="mt-1 mb-8 text-slate-500">Each user sees only the tools they need.</p>
@@ -82,7 +91,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="px-6 py-20 text-center">
+      <section id="cta" className="px-6 py-20 text-center">
         <h2 className="text-3xl font-bold text-slate-800">Ready to get started?</h2>
         <p className="mt-2 text-slate-500">Sign in with your role and continue where you left off.</p>
         <Link to="/login" className="mt-6 inline-block rounded-xl bg-brand-500 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-600">Sign in to portal</Link>
