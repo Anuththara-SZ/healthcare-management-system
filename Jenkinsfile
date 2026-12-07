@@ -1,13 +1,12 @@
 pipeline {
-  agent any
+  agent { label 'rootless-docker' }
 
   environment {
     DOCKERHUB_USER = 'anuththarasz'
     BACKEND_IMAGE  = "${DOCKERHUB_USER}/hms-backend"
     FRONTEND_IMAGE = "${DOCKERHUB_USER}/hms-frontend"
     IMAGE_TAG      = "${env.BUILD_NUMBER}"
-    // The node container runs as the jenkins user, which cannot write to the default npm cache.
-    npm_config_cache = "${env.WORKSPACE}/.npm-cache"
+    // Node containers use -u 0:0: in rootless Docker, container root is the normal Linux user outside.
   }
 
   options {
@@ -21,7 +20,7 @@ pipeline {
     }
 
     stage('Backend: install, lint, test') {
-      agent { docker { image 'node:20'; reuseNode true } }
+      agent { docker { image 'node:20'; args '-u 0:0 -e HOME=/tmp -e npm_config_cache=/tmp/.npm'; reuseNode true } }
       steps {
         dir('backend') {
           sh 'npm ci'
@@ -32,7 +31,7 @@ pipeline {
     }
 
     stage('Frontend: install, lint, build') {
-      agent { docker { image 'node:20'; reuseNode true } }
+      agent { docker { image 'node:20'; args '-u 0:0 -e HOME=/tmp -e npm_config_cache=/tmp/.npm'; reuseNode true } }
       steps {
         dir('frontend') {
           sh 'npm ci'
