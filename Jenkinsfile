@@ -6,6 +6,8 @@ pipeline {
     BACKEND_IMAGE  = "${DOCKERHUB_USER}/hms-backend"
     FRONTEND_IMAGE = "${DOCKERHUB_USER}/hms-frontend"
     IMAGE_TAG      = "${env.BUILD_NUMBER}"
+    // The node container runs as the jenkins user, which cannot write to the default npm cache.
+    npm_config_cache = "${env.WORKSPACE}/.npm-cache"
   }
 
   options {
@@ -18,26 +20,26 @@ pipeline {
       steps { checkout scm }
     }
 
-    stage('Install dependencies') {
-      parallel {
-        stage('Backend') { steps { dir('backend') { sh 'npm ci' } } }
-        stage('Frontend') { steps { dir('frontend') { sh 'npm ci' } } }
+    stage('Backend: install, lint, test') {
+      agent { docker { image 'node:20'; reuseNode true } }
+      steps {
+        dir('backend') {
+          sh 'npm ci'
+          sh 'npm run lint'
+          sh 'NODE_ENV=test npm test'
+        }
       }
     }
 
-    stage('Lint') {
-      parallel {
-        stage('Backend') { steps { dir('backend') { sh 'npm run lint' } } }
-        stage('Frontend') { steps { dir('frontend') { sh 'npm run lint' } } }
+    stage('Frontend: install, lint, build') {
+      agent { docker { image 'node:20'; reuseNode true } }
+      steps {
+        dir('frontend') {
+          sh 'npm ci'
+          sh 'npm run lint'
+          sh 'npm run build'
+        }
       }
-    }
-
-    stage('Test') {
-      steps { dir('backend') { sh 'NODE_ENV=test npm test' } }
-    }
-
-    stage('Build frontend bundle') {
-      steps { dir('frontend') { sh 'npm run build' } }
     }
 
     stage('Docker build') {
@@ -77,6 +79,7 @@ pipeline {
   }
 
   post {
+    always  { sh 'docker logout || true' }
     success { echo "Build ${env.BUILD_NUMBER} passed: tested, pushed to Docker Hub and deployed." }
     failure { echo "Build ${env.BUILD_NUMBER} failed. Check the stage marked red." }
   }
