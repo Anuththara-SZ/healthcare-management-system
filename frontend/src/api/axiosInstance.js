@@ -1,6 +1,7 @@
 import axios from 'axios';
 
-const baseURL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+// Same-site path: Nginx (Docker/cloud) or the Vite dev proxy (npm run dev) forwards /api to the backend.
+const baseURL = import.meta.env.VITE_API_URL || '/api';
 
 const api = axios.create({ baseURL });
 
