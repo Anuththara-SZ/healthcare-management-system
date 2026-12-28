@@ -1,6 +1,6 @@
 variable "project" {
   type    = string
-  default = "hms"
+  default = "medicloud"
 }
 
 variable "location" {

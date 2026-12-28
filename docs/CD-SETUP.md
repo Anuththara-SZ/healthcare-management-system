@@ -20,7 +20,7 @@ The CD job takes no parameters: it always deploys the `latest` images, to the re
 | Checkout, Backend, Frontend | Jenkins + `node:20` containers | **CI:** install, lint, test, build |
 | Docker build, Push to Docker Hub | Docker | **CI:** build `hms-backend` and `hms-frontend`, push them tagged with the build number and `latest` |
 | Trigger CD | Jenkins | **CI:** queue `hms-cd-pipeline`. CI doesn't wait for it, so a green CI build doesn't mean the deployment succeeded |
-| CD 1: Provision Azure VM | Terraform (container) | Create or update the resource group `hms-rg`, network, firewall (ports 22 and 80), public IP and one Ubuntu 22.04 VM. Terraform also generates the VM's SSH key. |
+| CD 1: Provision Azure VM | Terraform (container) | Create or update the resource group `medicloud-rg`, network, firewall (ports 22 and 80), public IP and one Ubuntu 22.04 VM. Terraform also generates the VM's SSH key. |
 | CD 2: Configure and deploy | Ansible (container) | SSH into the VM, install Docker, copy `docker-compose.prod.yml` and the database files, write `.env` from Jenkins credentials, pull **this build's** image tag and start the app |
 | Smoke test | curl | `http://<vm-ip>/api/health` must return 200 (API and database), and the web page must load |
 
@@ -78,10 +78,10 @@ Commit, push to `main`, then click **Build Now** on `hms-pipeline`. CI then star
 
 ## Cost control: delete the resource group when you finish
 
-The VM costs money from your student credit for as long as it exists. When you're done, delete the resource group **`hms-rg`**:
+The VM costs money from your student credit for as long as it exists. When you're done, delete the resource group **`medicloud-rg`**:
 
-- **Portal:** Resource groups → `hms-rg` → *Delete resource group* → type the name → Delete.
-- **Cloud Shell:** `az group delete --name hms-rg --yes`
+- **Portal:** Resource groups → `medicloud-rg` → *Delete resource group* → type the name → Delete.
+- **Cloud Shell:** `az group delete --name medicloud-rg --yes`
 
 Every CD build (also the one CI starts) applies Terraform, so **the next build creates the VM again** (with an empty database). Don't run either pipeline after deleting unless you want the VM back.
 
@@ -98,13 +98,13 @@ Every CD build (also the one CI starts) applies Terraform, so **the next build c
 
 ## Known limits
 
-- The Terraform state lives on the lab machine (`~/hms-cd`). If that folder is deleted, Terraform forgets the VM: delete `hms-rg` by hand, then build again. A production setup would use a remote backend (Azure Storage).
+- The Terraform state lives on the lab machine (`~/hms-cd`). If that folder is deleted, Terraform forgets the VM: delete `medicloud-rg` by hand, then build again. A production setup would use a remote backend (Azure Storage).
 - SSH (port 22) is open to the internet. Login is by key only, which is acceptable for a demo; in real use, restrict it to known IPs in `main.tf`.
 - The site uses plain HTTP and public demo accounts, so don't enter real patient data.
 - The MySQL root password is derived from `hms-db-password`, to keep the number of credentials small.
 - **Don't change the Jenkins credential `hms-db-password` after the first deployment.** MySQL reads its passwords only on its very first start and then keeps them in the `mysql_data` volume. After a change, the backend would get the new password while MySQL still expects the old one, so the backend can't connect and CD 2 fails at *Wait until the API reports healthy*. (MySQL itself still looks healthy, because `mysqladmin ping` succeeds even when the password is refused.) To change it anyway, either:
   - **update it inside MySQL as well:** change both `hms_user` (new password) and `root` (`root-` + new password), because both come from this one credential; or
-  - **start with a fresh database:** run `cd /opt/hms && sudo docker compose -f docker-compose.prod.yml down -v` on the VM to delete the volume, or delete the VM (`hms-rg`), then build again. This **erases all data**; the next deploy loads only the demo data again.
+  - **start with a fresh database:** run `cd /opt/hms && sudo docker compose -f docker-compose.prod.yml down -v` on the VM to delete the volume, or delete the VM (`medicloud-rg`), then build again. This **erases all data**; the next deploy loads only the demo data again.
 
 ## Troubleshooting (read the first red error in the console)
 
