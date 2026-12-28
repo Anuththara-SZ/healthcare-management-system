@@ -1,0 +1,52 @@
+# Production stack for the cloud VM. Images come from Docker Hub (built by Jenkins),
+# values come from the .env file that Ansible writes. Only port 80 is published.
+services:
+  mysql:
+    image: mysql:8
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root-${DB_PASSWORD}
+      MYSQL_DATABASE: healthcare_db
+      MYSQL_USER: hms_user
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/2-seed.sql:ro
+    healthcheck:
+      # Quoted so a password with spaces or symbols can't break the command. 127.0.0.1 (TCP) only
+      # answers once the real server is up, not during the first-time setup.
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      # The first start loads the schema and seed data on a slow disk; don't count failures for 60 s.
+      start_period: 60s
+
+  backend:
+    image: ${DOCKERHUB_USER}/hms-backend:${IMAGE_TAG}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: hms_user
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: healthcare_db
+      JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGIN: http://${PUBLIC_IP}
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  frontend:
+    image: ${DOCKERHUB_USER}/hms-frontend:${IMAGE_TAG}
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+volumes:
+  mysql_data:
