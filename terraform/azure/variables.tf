@@ -4,9 +4,9 @@ variable "project" {
 }
 
 variable "location" {
-  description = "Azure region. Student subscriptions are often limited to a few regions; change this if Azure rejects it."
+  description = "Azure region. Student subscriptions are often limited to a few regions; Jenkins overrides this with the AZURE_LOCATION parameter in Jenkinsfile.cd."
   type        = string
-  default     = "southeastasia"
+  default     = "centralindia"
 }
 
 variable "vm_size" {
