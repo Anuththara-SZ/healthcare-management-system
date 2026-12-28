@@ -4,15 +4,15 @@ variable "project" {
 }
 
 variable "location" {
-  description = "Azure region. Student subscriptions are often limited to a few regions; Jenkins overrides this with the AZURE_LOCATION parameter in Jenkinsfile.cd."
+  description = "Azure region. Student subscriptions only allow some regions; change this if Azure rejects it."
   type        = string
-  default     = "centralindia"
+  default     = "koreacentral"
 }
 
 variable "vm_size" {
-  description = "VM size. Standard_B2s has 4 GB RAM, enough for MySQL + backend + frontend."
+  description = "VM size. Standard_B2s_v2 has 8 GB RAM, enough for MySQL + backend + frontend."
   type        = string
-  default     = "Standard_B2s"
+  default     = "Standard_B2s_v2"
 }
 
 variable "admin_username" {

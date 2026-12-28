@@ -61,10 +61,10 @@ pipeline {
       }
     }
 
-    // CI ends here. Deployment lives in its own pipeline (Jenkinsfile.cd); start it with the tag just pushed.
+    // CI ends here. Deployment lives in its own pipeline (Jenkinsfile.cd); it deploys the 'latest' image just pushed.
     stage('Trigger CD') {
       steps {
-        build job: 'hms-cd-pipeline', parameters: [string(name: 'IMAGE_TAG', value: env.IMAGE_TAG)], wait: false
+        build job: 'hms-cd-pipeline', wait: false
       }
     }
   }

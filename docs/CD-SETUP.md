@@ -9,7 +9,7 @@
 
 Create the CD job once: **New Item → `hms-cd-pipeline` → Pipeline → Pipeline script from SCM → Git**, with the same repository and branch as `hms-pipeline`, and Script Path `Jenkinsfile.cd`. Create it **before** the next CI build, or the *Trigger CD* stage fails.
 
-The CD job has two parameters: `IMAGE_TAG` (CI passes its build number) and `AZURE_LOCATION`. CI passes only `IMAGE_TAG`, so CD builds started by CI use the job's saved default for `AZURE_LOCATION`. To change region, edit the default in `Jenkinsfile.cd`, push, then run `hms-cd-pipeline` once with **Build with Parameters** and the new region (Jenkins saves a changed default only when a build runs). To see the regions your subscription allows, run this in Cloud Shell:
+The CD job takes no parameters: it always deploys the `latest` images, to the region and VM size set in `terraform/azure/variables.tf` (`koreacentral`, `Standard_B2s_v2`). To see the regions your subscription allows, run this in Cloud Shell:
 
     az policy assignment list --query "[].parameters.listOfAllowedLocations.value" -o tsv
 
@@ -19,7 +19,7 @@ The CD job has two parameters: `IMAGE_TAG` (CI passes its build number) and `AZU
 |---|---|---|
 | Checkout, Backend, Frontend | Jenkins + `node:20` containers | **CI:** install, lint, test, build |
 | Docker build, Push to Docker Hub | Docker | **CI:** build `hms-backend` and `hms-frontend`, push them tagged with the build number and `latest` |
-| Trigger CD | Jenkins | **CI:** queue `hms-cd-pipeline` with this build number as `IMAGE_TAG`. CI doesn't wait for it, so a green CI build doesn't mean the deployment succeeded |
+| Trigger CD | Jenkins | **CI:** queue `hms-cd-pipeline`. CI doesn't wait for it, so a green CI build doesn't mean the deployment succeeded |
 | CD 1: Provision Azure VM | Terraform (container) | Create or update the resource group `hms-rg`, network, firewall (ports 22 and 80), public IP and one Ubuntu 22.04 VM. Terraform also generates the VM's SSH key. |
 | CD 2: Configure and deploy | Ansible (container) | SSH into the VM, install Docker, copy `docker-compose.prod.yml` and the database files, write `.env` from Jenkins credentials, pull **this build's** image tag and start the app |
 | Smoke test | curl | `http://<vm-ip>/api/health` must return 200 (API and database), and the web page must load |
@@ -74,7 +74,7 @@ The VM downloads the images without logging in. At https://hub.docker.com, open 
 
 ## Run it
 
-Commit, push to `main`, then click **Build Now** on `hms-pipeline`. CI then starts `hms-cd-pipeline`; open that job to follow the deployment. Jenkins learns a job's parameters only from its first build, so the very first CD build may deploy `latest` instead of the CI build number. The first deployment takes longer (about 10–15 minutes), because of creating the VM and installing Docker. The CD console ends with `Deployed: http://<ip>`. Log in with `patient@hms.local` / `Password@123` (all demo accounts use that password).
+Commit, push to `main`, then click **Build Now** on `hms-pipeline`. CI then starts `hms-cd-pipeline`; open that job to follow the deployment. The first deployment takes longer (about 10–15 minutes), because of creating the VM and installing Docker. The CD console ends with `Deployed: http://<ip>`. Log in with `patient@hms.local` / `Password@123` (all demo accounts use that password).
 
 ## Cost control: delete the resource group when you finish
 
@@ -111,8 +111,8 @@ Every CD build (also the one CI starts) applies Terraform, so **the next build c
 | Error | Fix |
 |---|---|
 | `Could not find credentials entry with ID '...'` | A credential ID is misspelled (step 3). |
-| `RequestDisallowedByAzure` / "disallowed by policy" | Your subscription doesn't allow that region. Set the `AZURE_LOCATION` parameter (and its default in `Jenkinsfile.cd`) to an allowed region. |
-| `SkuNotAvailable` | That VM size isn't available in the region. Change `vm_size` in `terraform/azure/variables.tf`, or the region (`AZURE_LOCATION`, see *Two separate pipelines*). |
+| `RequestDisallowedByAzure` / "disallowed by policy" | Your subscription doesn't allow that region. Change `location` in `terraform/azure/variables.tf`. |
+| `SkuNotAvailable` | That VM size isn't available in the region. Change `vm_size` or `location` in `terraform/azure/variables.tf`. |
 | `MissingSubscriptionRegistration` | Run the `az provider register` line from step 2. |
 | `AuthorizationFailed` / `AADSTS7000215` | The service principal is wrong: check the four azure-* credentials. |
 | CD 2 stops at *Wait for the VM to accept SSH* | Port 22 out of the lab is blocked. Run `scripts/cd-preflight.sh` and tell the instructor. |

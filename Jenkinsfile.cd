@@ -2,15 +2,9 @@
 pipeline {
   agent { label 'rootless-docker' }
 
-  parameters {
-    string(name: 'IMAGE_TAG', defaultValue: 'latest', description: 'Docker Hub image tag to deploy (CI passes its build number)')
-    string(name: 'AZURE_LOCATION', defaultValue: 'centralindia', description: 'Azure region your subscription allows')
-  }
-
   environment {
     DOCKERHUB_USER  = 'anuththarasz'
-    IMAGE_TAG       = "${params.IMAGE_TAG ?: 'latest'}"
-    TF_VAR_location = "${params.AZURE_LOCATION ?: 'centralindia'}"
+    IMAGE_TAG       = 'latest'   // the newest image pushed by CI
   }
 
   options {
@@ -40,7 +34,7 @@ pipeline {
             mkdir -p "$CD_DIR"
             chmod 700 "$CD_DIR"   # the state file contains the VM's SSH private key, so owner-only
             TF="docker run --rm -v $WORKSPACE/terraform/azure:/tf -v $CD_DIR:/state -w /tf \
-                -e ARM_CLIENT_ID -e ARM_CLIENT_SECRET -e ARM_TENANT_ID -e ARM_SUBSCRIPTION_ID -e TF_VAR_location \
+                -e ARM_CLIENT_ID -e ARM_CLIENT_SECRET -e ARM_TENANT_ID -e ARM_SUBSCRIPTION_ID \
                 hashicorp/terraform:1.9.8"
             $TF init -input=false
             $TF apply -auto-approve -input=false
