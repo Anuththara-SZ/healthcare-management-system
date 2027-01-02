@@ -9,7 +9,7 @@ const RAIL_SECTIONS = [
 ];
 
 const MODULES = [
-  ['','Appointments','Book, reschedule and manage visits with doctors and departments.'],
+  ['📅','Appointments','Book, reschedule and manage visits with doctors and departments.'],
   ['🗂️','Medical Records','Diagnoses, history and vitals available to authorized staff.'],
   ['💊','Prescriptions','Doctors prescribe, pharmacists dispense and track medicine stock.'],
   ['🧪','Laboratory','Test requests and results shared securely with care teams.'],
