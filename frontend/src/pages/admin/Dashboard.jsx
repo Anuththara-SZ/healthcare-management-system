@@ -18,7 +18,7 @@ export default function AdminDashboard() {
       </div>
       <div className="grid gap-6 sm:grid-cols-2">
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <h3 className="mb-3 font-semibold text-slate-800">Users by role</h3>
+          <h3 className="mb-3 font-semibold text-slate-800">Users</h3>
           <ul className="space-y-1 text-sm text-slate-600">{r.usersByRole.map((x) => <li key={x.role} className="flex justify-between capitalize"><span>{x.role.replace('_',' ')}</span><span>{x.count}</span></li>)}</ul>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
